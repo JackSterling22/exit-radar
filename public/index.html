@@ -37,7 +37,7 @@ button:hover{filter:brightness(1.07)}button:disabled{opacity:.55;cursor:wait}
 .score-ring{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;margin:6px auto;background:conic-gradient(var(--green) calc(var(--p)*1%),#1a2739 0)}
 .score-ring div{width:92px;height:92px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:34px;font-weight:800}
 table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-th,td{padding:13px 14px;text-align:right;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+th,td{padding:12px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
 th{color:var(--muted);font-weight:600;text-align:right;background:#0a111d}
 th:first-child,td:first-child{text-align:left}
 tr:last-child td{border-bottom:0}
@@ -160,11 +160,11 @@ function render(d){
   $('premium').textContent=s.paperPremiumPct>0.5?('Paper premium: '+s.paperPremiumPct.toFixed(1)+'% of paper value evaporates on exit.'):'Almost no slippage — this wallet is genuinely liquid.';
   $('score').textContent=s.weightedExitScore;$('ring').style.setProperty('--p',s.weightedExitScore);
   $('grade').textContent=s.grade+' overall';
-  $('counts').textContent=s.pricedCount+' priced / '+s.tokenCount+' tokens'+(s.truncated?' (analysis capped at 240 mints)':'');
-  $('trapped').textContent=s.trappedCount? s.trappedCount+' trapped holding(s), '+fmt$(s.trappedValueUsd)+' paper value (score < 20).':'No trapped holdings over $1.';
+  $('counts').textContent=s.pricedCount+' / '+s.tokenCount;$('counts').style.fontSize='30px';
+  $('trapped').textContent=(s.truncated?'Priced holdings shown; analysis capped at 240 of '+s.tokenCount+' mints. ':'')+s.trappedCount? s.trappedCount+' trapped holding(s), '+fmt$(s.trappedValueUsd)+' paper value (score < 20).':'No trapped holdings over $1.';
   $('watch').innerHTML=(d.riskiest||[]).filter(h=>h.valueUsd>1).map(h=>{
     const pl=h.exitPlan;
-    const plan=!pl?'':pl.safeSellUsd>0?('Staged exit: sell ≤ '+fmt$(pl.safeSellUsd)+' per tranche (≤2% model impact), ~'+pl.tranches+' tranche(s)'+(pl.daysAt10PctVolume!=null?', or ~'+Math.max(1,Math.ceil(pl.daysAt10PctVolume))+' day(s) at ≤10% of daily volume':'')+'.'):'No pool reserve found — exit may be impossible at any size.';
+    const plan=!pl?'':pl.safeSellUsd>0?('Staged exit: sell ≤ '+fmt$(pl.safeSellUsd)+' per tranche (≤2% model impact), ~'+(pl.tranches>100?'100+':pl.tranches)+' tranche(s)'+(pl.tranches>100?' — effectively trapped':'')+(pl.daysAt10PctVolume!=null?', or ~'+Math.max(1,Math.ceil(pl.daysAt10PctVolume))+' day(s) at ≤10% of daily volume':'')+'.'):'No pool reserve found — exit may be impossible at any size.';
     return '<div class="card"><b>'+esc(h.symbol)+'</b> <span class="pill g-'+h.grade+'">'+h.exitScore+' '+h.grade+'</span><div class="muted" style="margin-top:8px">Paper '+fmt$(h.valueUsd)+' · reserve '+fmt$(h.reserveUsd)+' · 24h vol '+fmt$(h.volume24h)+'<br>'+plan+'</div></div>';
   }).join('')||'<div class="card muted">Nothing risky over $1 in this wallet.</div>';
   $('modelNote').textContent=d.modelNote+' Sources: '+d.sources.join('; ')+'. Generated '+new Date(d.generatedAt).toLocaleString()+'.';

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exit Radar — Can you actually sell it?</title>
+<meta name="description" content="Paste any Solana wallet and see what its holdings are really worth if you tried to sell: Exit Score, slippage simulation, paper value vs exit value. Powered by CoinGecko Onchain data.">
+<style>
+:root{--bg:#070b12;--panel:#0d1420;--panel2:#111a2a;--line:#1d2a40;--text:#e8eef7;--muted:#93a4bc;--green:#3ddc84;--lime:#b6f34c;--amber:#ffb020;--red:#ff5470;--cyan:#38e1ff}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#123524 0,transparent 60%),radial-gradient(900px 500px at 0% 0%,#0d2b3d 0,transparent 55%),var(--bg);color:var(--text)}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:.2px}
+.radar{width:40px;height:40px;border-radius:50%;background:conic-gradient(from 0deg,var(--green),transparent 35%,transparent);border:2px solid #1f4d33;position:relative;animation:sweep 4s linear infinite}
+.radar:after{content:"";position:absolute;inset:9px;border-radius:50%;border:1px solid #2b6b47}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.badge{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:6px 10px;border-radius:999px;background:rgba(13,20,32,.7)}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.02;margin:42px 0 14px}
+h1 .hl{color:var(--lime)}
+.sub{color:var(--muted);font-size:18px;max-width:720px;line-height:1.55}
+.search{display:flex;gap:10px;margin:28px 0 12px;flex-wrap:wrap}
+input{flex:1;min-width:280px;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:16px 18px;font-size:16px;outline:none}
+input:focus{border-color:var(--green)}
+button{background:var(--lime);color:#0a1405;border:0;border-radius:14px;padding:16px 26px;font-size:16px;font-weight:800;cursor:pointer}
+button:hover{filter:brightness(1.07)}button:disabled{opacity:.55;cursor:wait}
+.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600;padding:10px 16px;font-size:14px}
+.examples{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:26px 0}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:20px}
+.card .label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.card .big{font-size:34px;font-weight:800;margin:8px 0 4px}
+.card .note{color:var(--muted);font-size:14px;line-height:1.45}
+.score-ring{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;margin:6px auto;background:conic-gradient(var(--green) calc(var(--p)*1%),#1a2739 0)}
+.score-ring div{width:92px;height:92px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:34px;font-weight:800}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+th,td{padding:13px 14px;text-align:right;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+th{color:var(--muted);font-weight:600;text-align:right;background:#0a111d}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.token{display:flex;align-items:center;gap:10px}.token img{width:28px;height:28px;border-radius:50%;background:#1a2739}
+.token b{display:block}.token span{color:var(--muted);font-size:12px}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.g-Liquid{background:#123524;color:var(--green)}.g-OK{background:#17301f;color:#8be28b}.g-Thin{background:#3a2c07;color:var(--amber)}.g-Risky{background:#3d1a12;color:#ff9a5c}.g-Trapped{background:#3d1220;color:var(--red)}
+.bar{height:8px;background:#1a2739;border-radius:99px;overflow:hidden;min-width:90px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--amber),var(--green))}
+h2{margin:36px 0 14px;font-size:24px}
+.muted{color:var(--muted);line-height:1.6}
+.err{background:#3d1220;border:1px solid #6e2438;color:#ffd7de;padding:16px;border-radius:14px;margin:20px 0;display:none}
+.loading{display:none;color:var(--muted);margin:22px 0}
+.trend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.trend .card{padding:16px}.trend b{font-size:16px}
+.pos{color:var(--green)}.neg{color:var(--red)}
+footer{margin-top:48px;color:var(--muted);font-size:13px;line-height:1.7;border-top:1px solid var(--line);padding-top:20px}
+a{color:var(--cyan)}
+.sharebar{display:none;gap:10px;flex-wrap:wrap;margin:18px 0}
+@media(max-width:760px){.hide{display:none}th,td{padding:11px 9px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><div class="radar"></div>Exit Radar</div>
+  <div class="badge">Solana · CoinGecko Onchain data · Long Tail Hackathon</div>
+</header>
+
+<h1>Your wallet says one number.<br><span class="hl">Can you actually sell it?</span></h1>
+<p class="sub">Paste any Solana wallet. Exit Radar reads its real on-chain holdings, prices every token with CoinGecko onchain pool data, and estimates what you would actually receive if you sold — slippage included.</p>
+
+<form class="search" id="form">
+  <input id="wallet" placeholder="Solana wallet address…" autocomplete="off" spellcheck="false">
+  <button id="go" type="submit">Scan wallet</button>
+</form>
+<div class="examples">
+  <span>Try:</span>
+  <button class="ghost" type="button" data-example="Arypi9dGzYqajRR1ct3rZxp2T2V6DEKr3X2nifHLzCr2">Builder's wallet</button>
+  <button class="ghost" type="button" data-example="5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9">Active trader wallet</button>
+  <span>Read-only. No signature, no connection, funds never move.</span>
+</div>
+
+<div class="err" id="err"></div>
+<div class="loading" id="loading">Scanning pools and simulating exits…</div>
+
+<section id="results" style="display:none">
+  <div class="grid">
+    <div class="card"><div class="label">Paper value</div><div class="big" id="paper">—</div><div class="note">What portfolio trackers show you.</div></div>
+    <div class="card"><div class="label">Exit value (sell 100%)</div><div class="big" id="exit">—</div><div class="note" id="premium">Estimated after pool slippage.</div></div>
+    <div class="card" style="text-align:center"><div class="label">Wallet Exit Score</div><div class="score-ring" id="ring" style="--p:0"><div id="score">—</div></div><div class="note" id="grade"></div></div>
+    <div class="card"><div class="label">Holdings</div><div class="big" id="counts">—</div><div class="note" id="trapped"></div></div>
+  </div>
+  <div class="sharebar" id="sharebar">
+    <button class="ghost" id="shareCard" type="button">Download share card (PNG)</button>
+    <button class="ghost" id="copyLink" type="button">Copy report link</button>
+  </div>
+  <h2>Holdings, ranked by paper value</h2>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Paper value</th><th class="hide">Pool reserve</th><th class="hide">24h volume</th><th>Exit Score</th><th>Sell 10%</th><th>Sell 50%</th><th>Sell 100%</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <p class="muted" id="modelNote"></p>
+</section>
+
+<h2>Trending Solana pools right now</h2>
+<p class="muted">Live from the CoinGecko Onchain API — the same pool data that powers every Exit Score above.</p>
+<div class="trend" id="trend"><div class="card muted">Loading trending pools…</div></div>
+
+<h2>How the Exit Score works</h2>
+<p class="muted">Each holding is scored 0–100 from four CoinGecko onchain signals: aggregate pool reserve depth, your position size relative to that reserve, 24-hour volume coverage, and simulated price impact of a full exit under a constant-product (x·y=k) model. 80+ is liquid, under 20 means most of the paper value would evaporate on the way out. Long-tail tokens are where paper value and exit value diverge most — that gap is the product.</p>
+
+<footer>
+  Data: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> (onchain prices, pool reserves, volumes, trending pools) and Solana public RPC (wallet holdings).<br>
+  Exit values are model estimates, not quotes or financial advice. Built for the CoinGecko Long Tail Hackathon (Analytics, Data &amp; Media) by <a href="https://x.com/JackSterling22" target="_blank" rel="noopener">@JackSterling22</a>.
+</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt$=v=>v>=1000?'$'+v.toLocaleString(undefined,{maximumFractionDigits:0}):v>=1?'$'+v.toFixed(2):v>0?'$'+v.toPrecision(2):'$0';
+const fmtN=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':v>=1?v.toFixed(2):v.toPrecision(2);
+let last=null;
+
+async function scan(wallet){
+  $('err').style.display='none';$('loading').style.display='block';$('go').disabled=true;
+  try{
+    const r=await fetch('/api/analyze?wallet='+encodeURIComponent(wallet));
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Scan failed');
+    last=d;render(d);
+    history.replaceState(null,'','?wallet='+encodeURIComponent(wallet));
+  }catch(e){$('err').textContent=e.message;$('err').style.display='block';}
+  $('loading').style.display='none';$('go').disabled=false;
+}
+function render(d){
+  const s=d.summary;
+  $('results').style.display='block';$('sharebar').style.display='flex';
+  $('paper').textContent=fmt$(s.paperTotalUsd);
+  $('exit').textContent=fmt$(s.exitTotalUsd);
+  $('premium').textContent=s.paperPremiumPct>0.5?('Paper premium: '+s.paperPremiumPct.toFixed(1)+'% of paper value evaporates on exit.'):'Almost no slippage — this wallet is genuinely liquid.';
+  $('score').textContent=s.weightedExitScore;$('ring').style.setProperty('--p',s.weightedExitScore);
+  $('grade').textContent=s.grade+' overall';
+  $('counts').textContent=s.pricedCount+' / '+s.tokenCount;
+  $('trapped').textContent=s.trappedCount? s.trappedCount+' holding(s) look trapped (score < 20).':'No trapped holdings over $1.';
+  $('modelNote').textContent=d.modelNote+' Sources: '+d.sources.join('; ')+'. Generated '+new Date(d.generatedAt).toLocaleString()+'.';
+  $('rows').innerHTML=d.holdings.map(h=>{
+    const sim=f=>{const x=h.sims.find(y=>y.fraction===f);return x?fmt$(x.receiveUsd)+'<br><span class="muted">-'+x.impactPct.toFixed(1)+'%</span>':'—'};
+    return '<tr><td><div class="token">'+(h.image?'<img src="'+h.image+'" alt="">':'<img alt="">')+'<div><b>'+h.symbol+'</b><span>'+h.name+'</span></div></div></td>'+
+    '<td>'+fmtN(h.amount)+'</td><td>'+(h.priceUsd?fmt$(h.priceUsd):'<span class="muted">no market</span>')+'</td><td><b>'+fmt$(h.valueUsd)+'</b></td>'+
+    '<td class="hide">'+fmt$(h.reserveUsd)+'</td><td class="hide">'+fmt$(h.volume24h)+'</td>'+
+    '<td><span class="pill g-'+h.grade+'">'+h.exitScore+' '+h.grade+'</span><div class="bar" style="margin-top:6px"><i style="width:'+h.exitScore+'%"></i></div></td>'+
+    '<td>'+sim(0.1)+'</td><td>'+sim(0.5)+'</td><td>'+sim(1)+'</td></tr>';
+  }).join('')||'<tr><td colspan="10" class="muted">No token holdings found for this wallet.</td></tr>';
+  $('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();const w=$('wallet').value.trim();if(w)scan(w);});
+document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{$('wallet').value=b.dataset.example;scan(b.dataset.example);}));
+$('copyLink').addEventListener('click',async()=>{await navigator.clipboard.writeText(location.href);$('copyLink').textContent='Link copied ✓';setTimeout(()=>$('copyLink').textContent='Copy report link',2000);});
+$('shareCard').addEventListener('click',()=>{
+  if(!last)return;const s=last.summary,c=document.createElement('canvas');c.width=1200;c.height=630;const x=c.getContext('2d');
+  x.fillStyle='#070b12';x.fillRect(0,0,1200,630);
+  x.fillStyle='#b6f34c';x.font='800 54px system-ui';x.fillText('EXIT RADAR',60,100);
+  x.fillStyle='#e8eef7';x.font='700 40px system-ui';x.fillText('Can you actually sell it?',60,165);
+  x.font='400 30px system-ui';x.fillStyle='#93a4bc';
+  x.fillText('Wallet '+last.wallet.slice(0,6)+'…'+last.wallet.slice(-6),60,230);
+  x.fillStyle='#e8eef7';x.font='800 64px system-ui';
+  x.fillText('Paper '+fmt$(s.paperTotalUsd),60,340);
+  x.fillStyle='#3ddc84';x.fillText('Exit   '+fmt$(s.exitTotalUsd),60,430);
+  x.fillStyle='#ffb020';x.font='700 36px system-ui';
+  x.fillText('Exit Score '+s.weightedExitScore+'/100 · '+s.grade,60,515);
+  x.fillStyle='#93a4bc';x.font='400 24px system-ui';
+  x.fillText('Data: CoinGecko Onchain API + Solana RPC · exit-radar',60,575);
+  const a=document.createElement('a');a.download='exit-radar-card.png';a.href=c.toDataURL('image/png');a.click();
+});
+fetch('/api/trending').then(r=>r.json()).then(d=>{
+  $('trend').innerHTML=(d.pools||[]).map(p=>'<div class="card"><b>'+p.name+'</b><div class="muted" style="margin-top:8px">Reserve '+fmt$(p.reserveUsd)+' · 24h vol '+fmt$(p.volume24h)+'</div><div class="'+(p.change24h>=0?'pos':'neg')+'" style="margin-top:6px;font-weight:700">'+(p.change24h>=0?'+':'')+p.change24h.toFixed(1)+'% (24h)</div></div>').join('')||'<div class="card muted">Trending pools unavailable right now.</div>';
+}).catch(()=>{$('trend').innerHTML='<div class="card muted">Trending pools unavailable right now.</div>';});
+const q=new URLSearchParams(location.search).get('wallet');
+if(q){$('wallet').value=q;scan(q);}
+</script>
+</body>
+</html>

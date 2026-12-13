@@ -1,0 +1,1 @@
+{"description":"Exit Radar — can you actually sell it? Solana wallet exitability powered by CoinGecko Onchain data.","engines":{"node":">=18"},"name":"exit-radar","private":true,"scripts":{"dev":"node server.js","start":"node server.js"},"type":"module","version":"1.0.0"}

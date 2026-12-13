@@ -2,6 +2,8 @@
 
 **Paste any Solana wallet. See what its holdings are really worth if you tried to sell.**
 
+**Live demo: https://exit-radar.netlify.app** — click "Active trader wallet" for an instant example report.
+
 Portfolio trackers show *paper value*: amount × last price. For long-tail Solana tokens that number can be fiction — the pool may hold less liquidity than your position. Exit Radar reads a wallet's real on-chain holdings, prices every token with CoinGecko onchain pool data, and estimates the *exit value*: what you would actually receive after slippage, plus a 0–100 **Exit Score** per holding and for the whole wallet.
 
 ![Exit Radar report](docs/screenshot-1.png)
@@ -38,7 +40,7 @@ cp .env.example .env   # add your free CoinGecko Demo key (optional but recommen
 npm start              # http://localhost:3000
 ```
 
-No dependencies. Node ≥ 18. On Vercel, deploy as-is: `public/` is the frontend, `api/` are serverless functions, set `COINGECKO_DEMO_API_KEY` in project environment variables.
+No dependencies. Node ≥ 18. On Netlify, deploy as-is (`netlify.toml` + `netlify/functions/`); on Vercel, `public/` is the frontend and `api/` are serverless functions. Either way set `COINGECKO_DEMO_API_KEY` in project environment variables.
 
 ## Honest limits
 
